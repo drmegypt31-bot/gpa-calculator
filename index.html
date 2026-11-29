@@ -41,8 +41,9 @@ button.lnk{border:0;background:none;color:var(--bad);padding:4px}
       <option value="y2019">القديمة (2019)</option>
     </select>
   </label>
+  <label>البرنامج: <select id="prog" onchange="prog=this.value"><option value="c">فارم دي – صيدلة إكلينيكية</option><option value="g">فارم دي – عام</option></select></label>
   <select aria-label="تحميل مقررات الفصل" onchange="loadPlan(this.value)">
-    <option value="">تحميل مقررات فصل من الخطة (إكلينيكية)…</option>
+    <option value="">تحميل مقررات فصل من الخطة…</option>
   </select>
 </div>
 <p class="note">اكتب الساعات والدرجة التي حصلت عليها في كل مقرر. الدرجة النهائية تُحسب تلقائياً (50 × الساعات) ويمكن تعديلها. يظهر لكل مقرر: النسبة · التقدير · النقاط · النقاط × الساعات.</p>
@@ -85,7 +86,19 @@ const PLAN=[
 [["Basic & Clinical Toxicology",3],["Mgmt of Neuropsychiatric Diseases",2],["Pharmaceutical Biotechnology",3],["Phytotherapy",2],["Clinical Nutrition",2],["Marketing & Pharmacoeconomics",2],["Entrepreneurship",1],["Elective",2]],
 [["Mgmt of Critical Care Patients",2],["Mgmt of Dermatological, Reproductive & MSK Diseases",3],["Mgmt of Pediatric Diseases",2],["Mgmt of Cardiovascular Diseases",3],["Mgmt of Gastrointestinal Diseases",3],["Mgmt of Respiratory Diseases",2],["Clinical Research & Pharmacovigilance",1],["Elective",2]]
 ];
-let reg="y2024";
+const PLAN_G=[
+[["Pharm. Analytical Chemistry I",3],["Pharm. Organic Chemistry I",3],["Pharmacy Orientation",1],["Medicinal Plants",3],["Medical Terminology",1],["Information Technology",2],["Mathematics",1],["Human Rights & Fighting Corruption (UR)",2,1]],
+[["Pharm. Analytical Chemistry II",3],["Pharm. Organic Chemistry II",3],["Cell Biology",2],["Anatomy & Histology",3],["Physical Pharmacy",3],["Pharmacognosy I",3],["Psychology",1]],
+[["Pharm. Analytical Chemistry III",2],["Pharm. Organic Chemistry III",3],["Pharmacognosy II",3],["Physiology & Pathophysiology",3],["Scientific Writing & Communication Skills",3],["Pharmaceutics I",3]],
+[["Biochemistry I",3],["General Microbiology & Immunology",3],["Instrumental Analysis",3],["Pathology",2],["Pharmaceutics II",3],["Biostatistics",1]],
+[["Biochemistry II",3],["Pharmaceutical Microbiology",3],["Phytochemistry I",3],["Pharmaceutics III",3],["Medicinal Chemistry I",3],["Pharmacology I",3],["Pharmacy Legislations & Regulatory Affairs",1]],
+[["Parasitology & Virology",3],["Biopharmaceutics & Pharmacokinetics",3],["Phytochemistry II",3],["Pharmaceutics IV",3],["Pharmacology II",3],["Medicinal Chemistry II",3]],
+[["Medical Microbiology",3],["Pharmacology III",3],["Applied & Forensic Pharmacognosy",3],["Drug Design",2],["Clinical Biochemistry",3],["Pharmaceutical Technology I",3],["Elective",2]],
+[["Pharmaceutical Technology II",3],["Drug Information",2],["Basic & Clinical Toxicology",3],["Phytotherapy & Aromatherapy",3],["Clinical Pharmacokinetics",3],["Community Pharmacy Practice",3],["Elective",2]],
+[["Pharmaceutical Biotechnology",3],["Clinical Pharmacy I",3],["Public Health",2],["Hospital Pharmacy",2],["Good Manufacturing Practice",2],["Marketing & Pharmacoeconomics",2],["Elective",2]],
+[["Quality Control of Pharmaceuticals",3],["First Aid",1],["Drug Interactions",2],["Advanced Drug Delivery Systems",2],["Clinical Pharmacy II & Pharmacotherapeutics",2],["Entrepreneurship",2],["Clinical Research, Pharmacoepidemiology & Pharmacovigilance",2],["Professional Ethics",1],["Elective",2]]
+];
+let reg="y2024",prog="c";
 const newC=()=>({n:"",h:3,m:"",t:null,w:false,r:false,u:false});
 let courses=[newC(),newC(),newC()];
 const $=id=>document.getElementById(id);
@@ -103,7 +116,7 @@ document.querySelector('select[aria-label="تحميل مقررات الفصل"]'
 function setReg(v){reg=v;if(reg==="y2019")courses.forEach(c=>c.r=false);render()}
 function addC(){courses.push(newC());render()}
 function delC(j){courses.splice(j,1);render()}
-function loadPlan(v){if(!v)return;courses=PLAN[v-1].map(([n,h,u])=>({n,h,m:"",t:null,w:false,r:false,u:!!u}));render()}
+function loadPlan(v){if(!v)return;courses=(prog==="g"?PLAN_G:PLAN)[v-1].map(([n,h,u])=>({n,h,m:"",t:null,w:false,r:false,u:!!u}));render()}
 function upd(j,k,v){
  const c=courses[j];
  if(k==="h")c.h=Math.max(0,+v||0);
