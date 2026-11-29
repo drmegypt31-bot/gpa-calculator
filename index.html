@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حاسبة المعدل الفصلي – كلية الصيدلة جامعة سوهاج</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mut:#5d6773;--bd:#d9dee4;--ac:#0b6e6e;--acx:#fff;--bad:#b3261e;--ok:#1b7a3d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14181c;--card:#1d2328;--tx:#e8ebee;--mut:#9aa5b1;--bd:#333c45;--ac:#4fc3c3;--acx:#0d1417;--bad:#ff8a80;--ok:#7bd88f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14181c;--card:#1d2328;--tx:#e8ebee;--mut:#9aa5b1;--bd:#333c45;--ac:#4fc3c3;--acx:#0d1417;--bad:#ff8a80;--ok:#7bd88f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.6}
+main{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:.2rem 0 .8rem}
+h3{margin:0 0 8px;font-size:1rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}
+.row .nm{flex:1 1 200px}.row .sm{width:70px}
+.row label{font-size:.85rem;color:var(--mut);white-space:nowrap}
+.out{flex:1 1 100%;font-size:.95rem;color:var(--ac);font-weight:600}
+input,select,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;min-width:0}
+input[type=checkbox]{vertical-align:middle}
+button{cursor:pointer;background:var(--card)}
+button.lnk{border:0;background:none;color:var(--bad);padding:4px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px}
+.res div{background:var(--bg);border-radius:8px;padding:8px;text-align:center}
+.res b{display:block;font-size:1.5rem;color:var(--ac)}
+.w{color:var(--bad);margin:2px 0;font-size:.92rem}
+.ok{color:var(--ok)}
+.note{color:var(--mut);font-size:.85rem}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<main>
+<h1>🎓 حاسبة المعدل الفصلي – كلية الصيدلة، جامعة سوهاج</h1>
+<div class="card bar">
+  <label>اللائحة:
+    <select id="reg" onchange="setReg(this.value)">
+      <option value="y2024">المعدلة (قرار 1802 – 2024)</option>
+      <option value="y2019">القديمة (2019)</option>
+    </select>
+  </label>
+  <select aria-label="تحميل مقررات الفصل" onchange="loadPlan(this.value)">
+    <option value="">تحميل مقررات فصل من الخطة (إكلينيكية)…</option>
+  </select>
+</div>
+<p class="note">اكتب الساعات والدرجة التي حصلت عليها في كل مقرر. الدرجة النهائية تُحسب تلقائياً (50 × الساعات) ويمكن تعديلها. يظهر لكل مقرر: النسبة · التقدير · النقاط · النقاط × الساعات.</p>
+
+<section class="card">
+  <div id="courses"></div>
+  <p><button onclick="addC()">+ إضافة مقرر</button></p>
+</section>
+
+<section class="card" aria-live="polite">
+  <h3>النتيجة</h3>
+  <div class="res">
+    <div>المعدل الفصلي (GPA)<b id="gpa">–</b></div>
+    <div>الساعات المحسوبة<b id="hrs">0</b></div>
+    <div>مجموع النقاط<b id="pts">0</b></div>
+  </div>
+  <div id="warn"></div>
+</section>
+
+<p class="note">
+ملاحظات: شرط النجاح 60% من درجة المقرر و30% من الامتحان التحريري النهائي؛ فعّل “رسوب بالتحريري” إن لم تحقق ذلك. في اللائحة المعدلة يُحسب المقرر الناجح بعد رسوب بسقف D+ (2.2). متطلبات الجامعة لا تدخل في المعدل. الحاسبة للاسترشاد فقط ولا تغني عن كشف الدرجات الرسمي.
+</p>
+</main>
+
+<script>
+const TABLES={
+ y2019:{"A+":4,"A":3.85,"A-":3.7,"B+":3.3,"B":3,"B-":2.7,"C+":2.3,"C":2,"C-":1.7,"D+":1.3,"D":1,"F":0},
+ y2024:{"A+":4,"A":3.8,"A-":3.6,"B+":3.4,"B":3.2,"B-":3,"C+":2.8,"C":2.6,"C-":2.4,"D+":2.2,"D":2,"F":0}
+};
+const BANDS=[[95,"A+"],[90,"A"],[85,"A-"],[82.5,"B+"],[77.5,"B"],[75,"B-"],[72.5,"C+"],[67.5,"C"],[65,"C-"],[62.5,"D+"],[60,"D"]];
+const PLAN=[
+[["Pharm. Analytical Chemistry I",3],["Pharm. Organic Chemistry I",3],["Pharmacy Orientation",1],["Medicinal Plants",3],["Medical Terminology",1],["Information Technology",2],["Mathematics",1],["Human Rights & Fighting Corruption (UR)",2,1]],
+[["Pharm. Analytical Chemistry II",3],["Pharm. Organic Chemistry II",3],["Cell Biology",2],["Anatomy & Histology",3],["Physical Pharmacy",3],["Pharmacognosy I",3],["Psychology",1]],
+[["Pharm. Organic Chemistry III",3],["Biochemistry I",3],["Pharmacognosy II",3],["Basic Pharmacology",2],["Physiology & Pathophysiology",2],["Pharm. Dosage Forms I",3],["Scientific Writing & Communication",2]],
+[["Instrumental Analysis",2],["Pharmacology I",3],["General Microbiology & Immunology",3],["Pathology",2],["Pharm. Dosage Forms II",3],["Biochemistry II",3],["Pharmacy Legislation & Practice Ethics",1]],
+[["Pharmacology II",3],["Pharm. Microbiology & Antimicrobials",3],["Parasitology & Virology",3],["Pharm. Dosage Forms III",3],["Phytochemistry I",3],["Community Pharmacy Practice",3]],
+[["Pharmacology III",3],["Phytochemistry II",3],["Pharmaceutical Technology",3],["Hospital Pharmacy",3],["Clinical Pharmacy Practice",3],["First Aid & BLS",2]],
+[["Medicinal Chemistry I",3],["Advanced Drug Delivery Systems",2],["Biopharmaceutics & Pharmacokinetics",3],["Clinical Biochemistry",3],["Medical Microbiology",3],["Quality Control of Pharmaceuticals",3],["Elective",2]],
+[["Medicinal Chemistry II",3],["Mgmt of Endocrine & Renal Disorders",2],["Mgmt of Oncological Diseases & Radiopharmacy",3],["Clinical Pharmacokinetics",3],["Drug Information",1],["Drug Interactions",2],["Public Health & Preventive Medicine",2],["Elective",2]],
+[["Basic & Clinical Toxicology",3],["Mgmt of Neuropsychiatric Diseases",2],["Pharmaceutical Biotechnology",3],["Phytotherapy",2],["Clinical Nutrition",2],["Marketing & Pharmacoeconomics",2],["Entrepreneurship",1],["Elective",2]],
+[["Mgmt of Critical Care Patients",2],["Mgmt of Dermatological, Reproductive & MSK Diseases",3],["Mgmt of Pediatric Diseases",2],["Mgmt of Cardiovascular Diseases",3],["Mgmt of Gastrointestinal Diseases",3],["Mgmt of Respiratory Diseases",2],["Clinical Research & Pharmacovigilance",1],["Elective",2]]
+];
+let reg="y2024";
+const newC=()=>({n:"",h:3,m:"",t:null,w:false,r:false,u:false});
+let courses=[newC(),newC(),newC()];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const tot=c=>c.t==null?c.h*50:c.t;
+const gradeOf=p=>{for(const [m,g] of BANDS)if(p>=m)return g;return "F"};
+function info(c){
+ if(c.m===""||!(tot(c)>0))return null;
+ const pct=c.m/tot(c)*100;
+ let g=gradeOf(pct);if(c.w)g="F";
+ return {pct,g};
+}
+function eff(c,g){let p=TABLES[reg][g];if(reg==="y2024"&&c.r&&g!=="F")p=Math.min(p,2.2);return p}
+document.querySelector('select[aria-label="تحميل مقررات الفصل"]').insertAdjacentHTML("beforeend",PLAN.map((_,k)=>`<option value="${k+1}">الفصل ${k+1} من الخطة</option>`).join(""));
+function setReg(v){reg=v;if(reg==="y2019")courses.forEach(c=>c.r=false);render()}
+function addC(){courses.push(newC());render()}
+function delC(j){courses.splice(j,1);render()}
+function loadPlan(v){if(!v)return;courses=PLAN[v-1].map(([n,h,u])=>({n,h,m:"",t:null,w:false,r:false,u:!!u}));render()}
+function upd(j,k,v){
+ const c=courses[j];
+ if(k==="h")c.h=Math.max(0,+v||0);
+ else if(k==="t")c.t=v===""?null:Math.max(0,+v||0);
+ else if(k==="n"||k==="m")c[k]=v;
+ else c[k]=v;
+ calc();
+}
+function row(j,c){
+ return `<div class="row"><input class="nm" placeholder="اسم المقرر (اختياري)" value="${esc(c.n)}" oninput="upd(${j},'n',this.value)"><input class="sm" type="number" min="0" max="6" value="${c.h}" aria-label="الساعات" title="الساعات" oninput="upd(${j},'h',this.value)"><input class="sm" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(c.m)}" placeholder="الدرجة" aria-label="الدرجة" oninput="upd(${j},'m',this.value)"><span>من</span><input class="sm" id="t${j}" type="number" min="1" value="${c.t==null?c.h*50:c.t}" aria-label="الدرجة النهائية" oninput="upd(${j},'t',this.value)"><label><input type="checkbox" ${c.w?"checked":""} onchange="upd(${j},'w',this.checked)"> رسوب بالتحريري</label>${reg==="y2024"?`<label><input type="checkbox" ${c.r?"checked":""} onchange="upd(${j},'r',this.checked)"> معاد بعد رسوب</label>`:""}<label><input type="checkbox" ${c.u?"checked":""} onchange="upd(${j},'u',this.checked)"> متطلب جامعة</label><button class="lnk" aria-label="حذف المقرر" onclick="delC(${j})">✕</button><div class="out" id="o${j}">—</div></div>`;
+}
+function render(){$("courses").innerHTML=courses.map((c,j)=>row(j,c)).join("");calc()}
+function calc(){
+ let h=0,p=0,load=0;const warn=[];
+ courses.forEach((c,j)=>{
+  load+=c.h;
+  const o=$("o"+j),T=$("t"+j),f=info(c);
+  if(c.t==null&&T)T.value=c.h*50;
+  if(!f){o.textContent="—";return}
+  const pp=eff(c,f.g);
+  o.textContent=`${f.pct.toFixed(1)}% · ${f.g} · ${pp.toFixed(2)} · = ${(pp*c.h).toFixed(2)}${c.u?" (لا يُحسب)":""}`;
+  if(+c.m>tot(c))warn.push(`درجة أكبر من الدرجة النهائية${c.n?" ("+esc(c.n)+")":""}.`);
+  if(c.u)return;
+  h+=c.h;p+=c.h*pp;
+ });
+ const g=h?p/h:null,minG=reg==="y2024"?2:1;
+ $("gpa").textContent=g===null?"–":g.toFixed(2);
+ $("hrs").textContent=h;$("pts").textContent=p.toFixed(2);
+ if(g!==null&&g<minG)warn.push(`المعدل الفصلي أقل من ${minG}: الطالب متعثر أكاديمياً (العبء المسموح 12 ساعة).`);
+ if(load&&(load<12||load>22))warn.push(`العبء ${load} ساعة، والمسموح 12–22 (مع الاستثناءات).`);
+ $("warn").innerHTML=warn.length?warn.map(w=>`<div class="w">⚠ ${w}</div>`).join(""):(h?`<div class="ok">لا توجد تنبيهات.</div>`:"");
+}
+render();
+</script>
+</body>
+</html>
